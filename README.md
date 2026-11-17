@@ -1,3 +1,7 @@
+<p align="center">
+  <img src=".github/banner.jpg" alt="MOSS-Image for Forge Neo banner"/>
+</p>
+
 # 🖼️ MOSS-Image for Forge Neo
 
 <div align="center">
@@ -257,5 +261,7 @@ AGPL-3.0 - see [LICENSE](LICENSE)
 Made with ❤️ for the Stable Diffusion community
 
 **[Report Bug](https://github.com/eduardoabreu81/moss-image-forge-neo/issues)** • **[Request Feature](https://github.com/eduardoabreu81/moss-image-forge-neo/issues)** • **[☕ Ko-fi](https://ko-fi.com/eduardoabreu81)**
+
+<sub>More Forge Neo extensions at <a href="https://eduardoabreu81.github.io/">eduardoabreu81.github.io</a></sub>
 
 </div>
