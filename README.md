@@ -8,7 +8,7 @@
 
 [![Forge Neo](https://img.shields.io/badge/Forge-Neo-blue)](https://github.com/Haoming02/sd-webui-forge-classic/tree/neo)
 [![Gradio](https://img.shields.io/badge/Gradio-4.40.0-orange)](https://gradio.app/)
-[![Version](https://img.shields.io/badge/Version-0.1.9-brightgreen)](https://github.com/eduardoabreu81/moss-image-forge-neo)
+[![Version](https://img.shields.io/badge/Version-0.2.0-brightgreen)](https://github.com/eduardoabreu81/moss-image-forge-neo)
 [![License](https://img.shields.io/badge/License-AGPL--3.0-green.svg)](LICENSE)
 
 > **Extension for [Stable Diffusion WebUI Forge - Neo](https://github.com/Haoming02/sd-webui-forge-classic/tree/neo)**
@@ -34,6 +34,13 @@ Generate with **[MOSS-Image](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT
 ---
 
 ## 🆕 What's New
+
+### v0.2.0 - Smaller Text Encoders, Anime to Real, and a Fix for the Reference Size
+
+- **Smaller text encoders (experimental)** - a Qwen3.5 **4B**, **2B** or **0.8B** with its adapter by [bakapotatolord](https://github.com/bakapotatolord/moss-image-smaller-encoder) can take the place of the 9B text encoder: a text encoder of 1 to 5 GB instead of 10 GB, and less memory to hold it ([how to use it](#-smaller-text-encoders))
+- **Anime pictures turned into photos** - the [CROWN Anime2Real](https://huggingface.co/S3ckn11g0r/CROWN-MOSS-Image-Edit-Anime2Real-1to1) editing LoRA works with **[MOSS-Image] Enable Reference**, in 8 steps with the 8-step LoRA ([how to use it](#-anime-to-real))
+- **A new Reference Maximum Side Length applies right away** - changing it used to keep the picture of the last edit at its old size until the prompt changed
+- **Works with torch.compile** - a picture with text no longer stops with a shape error when the model is compiled ([#7](https://github.com/eduardoabreu81/moss-image-forge-neo/pull/7), thanks to zeydsama)
 
 ### v0.1.9 - Hex Colors Kept in Layouts
 
@@ -122,7 +129,7 @@ Generate with **[MOSS-Image](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT
 ### 🎯 LoRAs per Box
 
 <p align="center"><img src=".github/images/regional_lora.jpg" alt="Two young women in jeans and t-shirts, same seed, with their faces enlarged below: with no LoRA; with a hips slider and an age slider after the layout, where both women grow old and wide-hipped; and with the hips slider in the left woman's box and the age slider in the right woman's, in one pass and one pass per LoRA, where only the left one gets wider hips and only the right one grows old" width="900"></p>
-<p align="center"><sub>Hips slider at 3 in the left box, age slider at 3 in the right box - SFT with its 8-step DMD, RTX 2070</sub></p>
+<p align="center"><sub>Hips slider at 3 in the left box, age slider at 3 in the right box - SFT with its 8-step DMD</sub></p>
 
 - Put a `<lora:...>` tag in an item's `caption` and that LoRA works only inside the item's `bbox` and on the item's own words; tags in `summary.caption` or after the layout still act on the whole picture
 - `{"label":"character","caption":"a red fox sitting <lora:my_style:1>","bbox":[-300,-480,400,-40]}` - the LoRA's trigger words can go in the same caption
@@ -132,7 +139,7 @@ Generate with **[MOSS-Image](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT
 - The edges of a box are softened, so the picture stays one picture: some light or color of a LoRA can reach a little past its box
 - Plain LoRAs only: LoKr, LoHa, DoRA and the like keep acting on the whole picture, and the console says so. Off with MOSS Image Edit's reference pictures on Forge's built-in backend, and in ADetailer's crops
 - **[MOSS-Image] How a LoRA is kept in its box** has two ways:
-  - *One pass per LoRA* (the default): at every step the model runs once without the LoRAs and once more for each LoRA, with that LoRA on the whole picture, and each result is taken inside its own boxes. Each box gets its LoRA at full strength, and nothing of it reaches the other boxes - styles included: a flat anime LoRA at 2 in one woman's box made her anime while the other woman and the park stayed a photo. In the picture above the hips widened 107 px against 8 px for the other woman. Slower: about 58 s per picture with one LoRA and 74 s with two, against 42 s, on an RTX 2070 at 1024x1024 in 8 steps
+  - *One pass per LoRA* (the default): at every step the model runs once without the LoRAs and once more for each LoRA, with that LoRA on the whole picture, and each result is taken inside its own boxes. Each box gets its LoRA at full strength, and nothing of it reaches the other boxes - styles included: a flat anime LoRA at 2 in one woman's box made her anime while the other woman and the park stayed a photo. In the picture above the hips widened 107 px against 8 px for the other woman. Slower: about 58 s per picture with one LoRA and 74 s with two, against 42 s, at 1024x1024 in 8 steps
   - *In one pass*: as fast as the LoRAs on the whole picture, with the LoRA taken away outside its box inside the model. It keeps the other boxes as they are, but a LoRA comes out weaker in its own box (the hips above: 47 px), and a style LoRA at a high weight spreads over the whole picture
 - **[MOSS-Image] Words a LoRA kept in its box acts on** applies to *In one pass*: *The box's own words* (the default) keeps the rest of the picture closest to how it is without the LoRA; *The whole prompt* gives the box more of the LoRA, and lets more of it reach the rest of the picture
 - Turn it off under **Settings → Stable Diffusion → MOSS-Image → [MOSS-Image] Keep a LoRA tagged inside a layout box in that box**
@@ -151,10 +158,40 @@ Generate with **[MOSS-Image](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT
 - In img2img, put the picture in, set **Denoising strength** to 1, and write the change as the prompt with the LoRA, for example `<lora:moss_image_edit:1>Change only the pink dress to bright red. Keep the character, face, hair, pose, background and composition unchanged.`
 - Tested with Euler, MOSS, 30 steps, CFG 4, 1024x1024, the authors' settings
 - The picture goes to the model scaled down to 512 on its long side, the default of the LoRA authors' ComfyUI node; change it under **Settings → Stable Diffusion → MOSS-Image → [MOSS-Image] Reference Maximum Side Length** - 0 means no limit: the picture goes in at the job's Width x Height
-- Works with the [8-step LoRA](#-8-step-lora) too: add both LoRAs to the prompt and use 8 steps, CFG 1 - about a minute per 1024x1024 picture on an RTX 2070
+- Works with the [8-step LoRA](#-8-step-lora) too: add both LoRAs to the prompt and use 8 steps, CFG 1 - about a minute per 1024x1024 picture
 - The LoRA was trained mostly on illustrations: on photos the change is made, but the rest of the scene is kept more loosely - the framing, the background or the object's shape can change
-- More pictures can go in through **ImageStitch Integrated** (up to 4 in all), but in our test with two the result turned into a collage, and on an 8 GB card it took about ten times longer - one picture is what works today
+- More pictures can go in through **ImageStitch Integrated** (up to 4 in all), but in our test with two the result turned into a collage, and it took about ten times longer - one picture is what works today
 - Turn the setting off for plain img2img - with it on, the img2img picture is a reference, not a starting point
+
+### 🎎 Anime to Real
+
+<p align="center"><img src=".github/images/anime2real.jpg" alt="An anime girl with a silver braid in a school blazer, and the same girl, pose, outfit and classroom as a photo" width="720"></p>
+
+- The [CROWN Anime2Real](https://huggingface.co/S3ckn11g0r/CROWN-MOSS-Image-Edit-Anime2Real-1to1) LoRA by NineCrowns redraws an anime picture as a photo, keeping the hair, outfit, pose and background
+- Put `CROWN_MOSS_Image_Edit_Anime2Real_1to1_V1_r64.safetensors` in `models/Lora`, turn on **[MOSS-Image] Enable Reference** and use img2img with **Denoising strength** at 1, as in [Image Editing](#%EF%B8%8F-image-editing)
+- Prompt: `<lora:moss_8step:1><lora:CROWN_MOSS_Image_Edit_Anime2Real_1to1_V1_r64:0.95> crown_anime2real, A2R, Convert this anime illustration into a photorealistic photo of a real person. Keep the same pose, hairstyle, expression, outfit and background.`
+- With the [8-step LoRA](#-8-step-lora): 8 steps, CFG 1, about 45 seconds per 1024x1024 picture
+- With **Reference Maximum Side Length** at 512 (the default) the person can come out a little smaller in the frame; at 768 the framing follows the picture more closely, but it is much slower
+- MOSS Image Edit by chinoll is not needed for this one; on the same picture it did worse
+
+### 🪶 Smaller Text Encoders
+
+<p align="center"><img src=".github/images/smaller_encoders.jpg" alt="The same glassblower and travel poster made with the 9B text encoder and with the 4B, 2B and 0.8B ones and their adapters" width="720"></p>
+
+- *Experimental.* A smaller Qwen3.5 reads the prompt, and a small adapter by [bakapotatolord](https://github.com/bakapotatolord/moss-image-smaller-encoder) turns what it reads into what MOSS-Image expects from the 9B. The checkpoint, the VAE, the prompt and the LoRAs stay the same
+- Put the text encoder and **its own adapter** in `models/text_encoder`, restart Forge Neo, and select both under **VAE / Text Encoder** together with `flux2-vae` (in place of the 9B):
+
+| Size | Text encoder | Adapter |
+| :--- | :--- | :--- |
+| 4B - recommended | [Qwen3.5-4B_int8_convrot](https://huggingface.co/beycanai/Qwen-LM/blob/main/Qwen3.5-4B_int8_convrot.safetensors) (4.8 GB) | [moss_qwen35_4b_to_9b_1600_train](https://github.com/bakapotatolord/moss-image-smaller-encoder/releases/download/adapter-1600-train/moss_qwen35_4b_to_9b_1600_train.safetensors) |
+| 2B | [qwen3.5_2b_bf16](https://huggingface.co/Comfy-Org/Qwen3.5/blob/main/text_encoders/qwen3.5_2b_bf16.safetensors) (4.5 GB) | [moss_qwen35_2b_to_9b_1600_train](https://github.com/bakapotatolord/moss-image-smaller-encoder/releases/download/adapter-1600-train/moss_qwen35_2b_to_9b_1600_train.safetensors) |
+| 0.8B - the smallest | [qwen3.5_0.8b_int8_convrot](https://huggingface.co/PotatoForge/qwen3.5-0.8b-int8-convrot/blob/main/qwen3.5_0.8b_int8_convrot.safetensors) (1.2 GB) | [moss_qwen35_08b_to_9b_1600_train](https://github.com/bakapotatolord/moss-image-smaller-encoder/releases/download/adapter-1600-train/moss_qwen35_08b_to_9b_1600_train.safetensors) |
+
+- Other Qwen3.5 files of the same size work too, INT8 or BF16 (we tested the 4B with another INT8 ConvRot build of the same model); the adapter must match the size
+- The 4B stays closest to the 9B. Simple scenes come out well with all three; text and prompts with several people drift more as the size goes down - in our poster test only the 9B spelled the title right, and the 0.8B added words of its own. All four test prompts, side by side, are in the [wiki](https://github.com/eduardoabreu81/moss-image-forge-neo/wiki/Smaller-Text-Encoders)
+- With the [8-step LoRA](#-8-step-lora) at 832x1216, a picture took about the same time with each size (37-40 seconds): the gain is the smaller download and memory, not speed
+- If an adapter is missing or made for another size, Forge Neo says which file to select
+- It works when **[MOSS-Image] Backend** is set to Extension (the default); Forge's built-in MOSS-Image takes only the 9B
 
 ### 🧭 Upstream's Guidance
 
@@ -175,10 +212,14 @@ Generate with **[MOSS-Image](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT
 
 ### 🚀 4-Step LoRA
 
-- The 4-step LoRA from [akhaliq](https://huggingface.co/akhaliq/MOSS-Image-SFT-4-steps) works with the SFT model: pictures in 4 steps, with no negative prompt pass - use it instead of the 8-step one, not together
-- Download `lora.safetensors`, rename it to `MOSS-Image-SFT-4-steps.safetensors`, put it in `models/Lora` and add it to the prompt: `<lora:MOSS-Image-SFT-4-steps:1>`
-- Set **Sampler** to Euler, **Schedule type** to MOSS, **Steps** to 4 and **CFG** to 1
-- In our test the pictures came out coherent and the Chinese and English text was readable, a little softer than with 8 steps
+- The 4-step LoRA from [lvladikov](https://huggingface.co/lvladikov/MOSS-SFT-Distill-4step-LoRA) works with the SFT model: pictures in 4 steps instead of 50, with no negative prompt pass - use it instead of the 8-step one, not together
+- Which file to download, into `models/Lora`:
+  - INT8 checkpoint: `moss_sft_4step_rank_64_lora.safetensors`
+  - BF16 checkpoint: `moss_sft_4step_rank_64_lora_comfyui.safetensors` - Forge Neo rounds away a small part of the LoRA on BF16 weights, and this file makes up for it
+- Add it to the prompt at strength 1, for example `<lora:moss_sft_4step_rank_64_lora:1>` - or use the LoRA tab as usual
+- Set **Sampler** to Euler, **Schedule type** to MOSS, **Steps** to 4 and **CFG** to 1. The MOSS schedule lands on the exact noise levels the LoRA was trained on
+- Want more detail? The same LoRA also works at 8 steps, a little slower
+- In our test the pictures came out sharp and the Chinese and English text was right and clean - clearly sharper than [akhaliq's 4-step LoRA](https://huggingface.co/akhaliq/MOSS-Image-SFT-4-steps), which still works the same way if you already have it
 
 ### 🪶 INT4 Checkpoints
 
@@ -213,7 +254,7 @@ Generate with **[MOSS-Image](https://huggingface.co/OpenMOSS-Team/MOSS-Image-SFT
 7. Pick the **moss** UI preset, the checkpoint, and the text encoder and autoencoder under **VAE / Text Encoder**
 
 > [!Note]
-> Tested with the INT8 files of the SFT and Base models, on an NVIDIA A40 and an RTX A6000. The BF16 files of the same repository have not been tested yet. The 8-step LoRA and the editing LoRA were tested with the INT8 SFT model on an RTX 2070 (8 GB).
+> Tested with the INT8 files of the SFT and Base models, on an NVIDIA A40 and an RTX A6000. The BF16 files of the same repository have not been tested yet. The 8-step LoRA and the editing LoRAs were tested with the INT8 SFT model.
 
 ---
 
@@ -247,8 +288,11 @@ The **moss** preset sets these values; change them on the **MOSS** page of **Set
 - **[ComfyUI](https://github.com/comfyanonymous/ComfyUI)** by comfyanonymous and Comfy-Org - the Qwen3.5 implementation this port follows, and the INT8 files
 - **[Qwen3.5](https://huggingface.co/Qwen)** by the Qwen team - the text encoder
 - **[lodestones](https://huggingface.co/lodestones/MOSS-Image-SFT-8-steps-dmd)** - the 8-step LoRA
-- **[akhaliq](https://huggingface.co/akhaliq/MOSS-Image-SFT-4-steps)** - the 4-step LoRA
+- **[lvladikov](https://huggingface.co/lvladikov/MOSS-SFT-Distill-4step-LoRA)** - the 4-step LoRA
+- **[akhaliq](https://huggingface.co/akhaliq/MOSS-Image-SFT-4-steps)** - the first 4-step LoRA
 - **[chinoll](https://huggingface.co/chinoll/Moss-Image-Edit)** - the MOSS Image Edit LoRA and its [reference code](https://github.com/Chenkin-x/Moss-Image-Edit)
+- **[NineCrowns](https://civitai.com/models/3045473)** - the CROWN Anime2Real LoRA
+- **[bakapotatolord](https://github.com/bakapotatolord/moss-image-smaller-encoder)** - the adapters for the smaller text encoders, inspired by [ComfyUI-ClipProj](https://github.com/nicolab28/ComfyUI-ClipProj) by nicolab28
 - **[Transformers](https://github.com/huggingface/transformers)** by Hugging Face - the Qwen3.5 reference
 - **[SillySilk](https://github.com/SillySilk/Forge-Neo-Silk-Custom)** - MOSS Regional LoRA, the approach the LoRAs per box follow ([discussion](https://github.com/Haoming02/sd-webui-forge-classic/discussions/1645))
 
